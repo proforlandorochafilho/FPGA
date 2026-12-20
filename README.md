@@ -1,5 +1,7 @@
 # FPGA
 
+![FPGA do básico ao avançado](assets/FPGA_Capa_GitHub.jpg)
+
 Projetos em SystemVerilog para práticas de laboratório, organizados por placa.
 
 | Placa | Projeto | Práticas |
