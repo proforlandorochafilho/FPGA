@@ -1,0 +1,10 @@
+# Saidas locais de compilacao e simulacao
+/build/
+/impl/
+/obj_dir/
+*.vcd
+*.fst
+*.vvp
+*.bit
+*.config
+*.log

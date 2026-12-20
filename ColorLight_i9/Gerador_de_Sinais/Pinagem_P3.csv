@@ -1,0 +1,21 @@
+﻿Sinal;SITE;Linha;Posicao visual esquerda-direita;Frequencia (Hz);Duty (%);Atraso de fase (graus);Observacao
+d50_1hz;E2;Superior;1;1;50;0;
+d50_10hz;D2;Superior;2;10;50;0;
+d50_100hz;B1;Superior;3;100;50;0;Referencia de fase 0 graus
+d50_1khz;A3;Superior;4;1000;50;0;
+d50_10khz;C3;Superior;7;10000;50;0;
+d25_1hz;C4;Superior;9;1;25;0;
+d25_10hz;A18;Superior;10;10;25;0;
+d25_100hz;A19;Superior;11;100;25;0;
+d25_1khz;B19;Superior;12;1000;25;0;
+d25_10khz;D20;Superior;13;10000;25;0;
+trigger_extra;D1;Inferior;1;100;51;-;"5 ms alto + pulso extra de 100 us; inicio 7,45 ms"
+fase_030;C1;Inferior;2;100;50;30;Fase atrasada em relacao a d50_100hz
+fase_045;C2;Inferior;3;100;50;45;Fase atrasada em relacao a d50_100hz
+fase_060;F3;Inferior;4;100;50;60;Confirmar SITE F3 no P3: aparece tambem no P4 do esboco
+fase_090;B4;Inferior;7;100;50;90;Fase atrasada em relacao a d50_100hz
+fase_135;D3;Inferior;9;100;50;135;Fase atrasada em relacao a d50_100hz
+fase_180;C17;Inferior;10;100;50;180;Fase atrasada em relacao a d50_100hz
+fase_225;B18;Inferior;11;100;50;225;Fase atrasada em relacao a d50_100hz
+fase_270;B20;Inferior;12;100;50;270;Fase atrasada em relacao a d50_100hz
+fase_315;F20;Inferior;13;100;50;315;Fase atrasada em relacao a d50_100hz

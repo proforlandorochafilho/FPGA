@@ -1,0 +1,7 @@
+*.sv text eol=lf
+*.sdc text eol=lf
+*.lpf text eol=lf
+*.csv text eol=crlf
+*.bat text eol=crlf
+*.md text eol=lf
+
