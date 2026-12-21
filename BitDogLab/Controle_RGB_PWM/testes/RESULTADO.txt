@@ -1,0 +1,3 @@
+OK: 8 combinacoes, saturacao, prioridade, PWM efetivo e memoria.
+Sintaxe de todos os modulos, incluindo tarefas e filas FreeRTOS, checada com stubs manuais: OK.
+CMake e firmware real ainda nao executados com SDK ARM. Nenhum teste fisico realizado.
