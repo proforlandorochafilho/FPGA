@@ -1,0 +1,55 @@
+#include <stdio.h>
+#include <stdint.h>
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "driver/dac_oneshot.h"
+#include "esp_err.h"
+
+// ALTERAR SOMENTE ESTE PARAMETRO
+#define VALOR_DAC 64
+
+static dac_oneshot_handle_t dac1;
+static dac_oneshot_handle_t dac2;
+
+void app_main(void)
+{
+    dac_oneshot_config_t config_dac1 = {
+        .chan_id = DAC_CHAN_0
+    };
+
+    dac_oneshot_config_t config_dac2 = {
+        .chan_id = DAC_CHAN_1
+    };
+
+    ESP_ERROR_CHECK(
+        dac_oneshot_new_channel(&config_dac1, &dac1)
+    );
+
+    ESP_ERROR_CHECK(
+        dac_oneshot_new_channel(&config_dac2, &dac2)
+    );
+
+    ESP_ERROR_CHECK(
+        dac_oneshot_output_voltage(dac1, VALOR_DAC)
+    );
+
+    ESP_ERROR_CHECK(
+        dac_oneshot_output_voltage(dac2, VALOR_DAC)
+    );
+
+    printf("\n====================================\n");
+    printf("EXPERIMENTO DAC - VALOR FIXO\n");
+    printf("DAC1: GPIO25\n");
+    printf("DAC2: GPIO26\n");
+    printf("Resolucao: 8 bits\n");
+    printf("====================================\n");
+
+    while (1)
+    {
+        printf("DAC1 = %d | DAC2 = %d\n",
+               VALOR_DAC, VALOR_DAC);
+
+        vTaskDelay(pdMS_TO_TICKS(5000));
+    }
+}

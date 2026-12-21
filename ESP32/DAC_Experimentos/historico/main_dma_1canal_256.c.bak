@@ -1,0 +1,123 @@
+#include <stdio.h>
+#include <stdint.h>
+#include <math.h>
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "driver/dac_continuous.h"
+#include "esp_err.h"
+#include "sdkconfig.h"
+
+// PARAMETROS DO EXPERIMENTO
+#define FREQUENCIA_SINAL_HZ 1000
+#define AMOSTRAS_PERIODO 256
+
+#define TAXA_AMOSTRAGEM \
+    (FREQUENCIA_SINAL_HZ * AMOSTRAS_PERIODO)
+
+#define TENSAO_CENTRAL 1.65f
+#define AMPLITUDE 1.15f
+
+// CALIBRACAO EXPERIMENTAL DO DAC1
+#define DAC_OFFSET_V 0.070f
+#define DAC_GANHO 0.01205098f
+
+#define PI 3.14159265358979323846f
+
+#if !CONFIG_DAC_DMA_AUTO_16BIT_ALIGN
+#error "Habilite CONFIG_DAC_DMA_AUTO_16BIT_ALIGN"
+#endif
+
+static uint8_t senoide[AMOSTRAS_PERIODO];
+
+static dac_continuous_handle_t dac_handle = NULL;
+
+// CONVERTE TENSAO EM CODIGO DIGITAL
+static uint8_t tensao_para_dac(float tensao)
+{
+    int codigo = (int)roundf(
+        (tensao - DAC_OFFSET_V) / DAC_GANHO);
+
+    if (codigo < 0)
+        codigo = 0;
+
+    if (codigo > 255)
+        codigo = 255;
+
+    return (uint8_t)codigo;
+}
+
+// GERA A TABELA DE AMOSTRAS
+static void gerar_senoide(void)
+{
+    for (int i = 0; i < AMOSTRAS_PERIODO; i++)
+    {
+        float fase =
+            2.0f * PI * i / AMOSTRAS_PERIODO;
+
+        float tensao =
+            TENSAO_CENTRAL + AMPLITUDE * sinf(fase);
+
+        senoide[i] = tensao_para_dac(tensao);
+    }
+}
+
+void app_main(void)
+{
+    gerar_senoide();
+
+    dac_continuous_config_t config = {
+        .chan_mask = DAC_CHANNEL_MASK_CH0,
+        .desc_num = 8,
+        .buf_size = 256,
+        .freq_hz = TAXA_AMOSTRAGEM,
+        .offset = 0,
+        .clk_src = DAC_DIGI_CLK_SRC_DEFAULT,
+        .chan_mode = DAC_CHANNEL_MODE_SIMUL};
+
+    ESP_ERROR_CHECK(
+        dac_continuous_new_channels(
+            &config, &dac_handle));
+
+    ESP_ERROR_CHECK(
+        dac_continuous_enable(dac_handle));
+
+    size_t amostras_carregadas = 0;
+
+    ESP_ERROR_CHECK(
+        dac_continuous_write_cyclically(
+            dac_handle,
+            senoide,
+            AMOSTRAS_PERIODO,
+            &amostras_carregadas));
+
+    printf("\n====================================\n");
+    printf("EXPERIMENTO DMA 01\n");
+    printf("ESP32 - DAC1 - GPIO25\n");
+    printf("====================================\n");
+
+    printf("Frequencia pretendida: %d Hz\n",
+           FREQUENCIA_SINAL_HZ);
+
+    printf("Amostras por periodo: %d\n",
+           AMOSTRAS_PERIODO);
+
+    printf("Taxa de amostragem: %d Sa/s\n",
+           TAXA_AMOSTRAGEM);
+
+    printf("Amostras carregadas: %zu\n",
+           amostras_carregadas);
+
+    printf("Tensao central: %.2f V\n",
+           TENSAO_CENTRAL);
+
+    printf("Amplitude: %.2f V\n",
+           AMPLITUDE);
+
+    printf("DMA ciclico iniciado.\n");
+
+    while (1)
+    {
+        vTaskDelay(pdMS_TO_TICKS(10000));
+    }
+}

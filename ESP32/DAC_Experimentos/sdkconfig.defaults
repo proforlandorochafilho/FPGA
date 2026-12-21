@@ -1,0 +1,5 @@
+# Frequencia da CPU
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# Capacidade da memoria Flash
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y

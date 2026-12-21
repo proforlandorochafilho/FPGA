@@ -1,0 +1,19 @@
+﻿# Arquivos gerados pela compilacao
+build/
+managed_components/
+
+# Configuracoes locais do editor
+.vscode/
+
+# Arquivos temporarios
+*.log
+*.tmp
+__pycache__/
+*.pyc
+
+# Backup automatico da configuracao
+sdkconfig.old
+
+# Arquivos do sistema
+Thumbs.db
+.DS_Store
