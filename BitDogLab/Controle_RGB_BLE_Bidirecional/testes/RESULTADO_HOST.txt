@@ -1,0 +1,31 @@
+OK: 8 combinacoes, saturacao, prioridade, PWM efetivo e memoria.
+OK: protocolo, papeis, ID, faixas, sequencias, watchdog, reconexao e controle em dois sentidos.
+[BLE P1] INICIA HCI
+[BLE] HCI OK
+[BLE P1] RECONEXAO
+[BLE P1] BUSCA P2
+[BLE P1] CONECTANDO
+[BLE P1] GATT SERV
+[BLE P1] GATT CHAR
+[BLE P1] GATT CCCD
+[BLE P1] BLE OK
+[BLE P1] SEM HEARTBEAT status=00
+[BLE P1] DESCONECTA
+[P1] DESCONECTA TX=1 RX=1 REJ=0 FRESH=0
+[HCI] DESC reason=13
+[BLE P1] RECONEXAO
+[BLE P1] BUSCA P2
+OK: fluxo BLE P1 (simulado), descoberta/CCCD, TX/RX e reconexao.
+[BLE P2] INICIA HCI
+[BLE] HCI OK
+[BLE P2] RECONEXAO
+[BLE P2] ANUNCIA P2
+[BLE P2] GATT CCCD
+[BLE P2] BLE OK
+[BLE P2] SEM HEARTBEAT status=00
+[BLE P2] DESCONECTA
+[P2] DESCONECTA TX=1 RX=1 REJ=1 FRESH=0
+[HCI] DESC reason=13
+[BLE P2] RECONEXAO
+[BLE P2] ANUNCIA P2
+OK: fluxo BLE P2 (simulado), descoberta/CCCD, TX/RX e reconexao.

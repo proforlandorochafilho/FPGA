@@ -1,3 +1,6 @@
 [submodule "BitDogLab/Controle_RGB_PWM/lib/FreeRTOS-Kernel"]
 	path = BitDogLab/Controle_RGB_PWM/lib/FreeRTOS-Kernel
 	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git
+[submodule "BitDogLab/Controle_RGB_BLE_Bidirecional/lib/FreeRTOS-Kernel"]
+	path = BitDogLab/Controle_RGB_BLE_Bidirecional/lib/FreeRTOS-Kernel
+	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git

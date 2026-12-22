@@ -1,0 +1,7 @@
+build/
+build_*/
+*.uf2
+*.elf
+*.bin
+*.map
+.vscode/settings.json
