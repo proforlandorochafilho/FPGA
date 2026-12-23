@@ -1,0 +1,56 @@
+BitDogLab BLE V1.7 | Edição para distribuição em código-fonte
+
+1. Bancada do projeto original
+
+O monitor Xiaomi da V1.7 foi testado em uma BitDogLab com Pico W e uma
+Xiaomi Smart Band 9 M2345B1. O registro do ensaio mostrou 162 amostras
+numeradas em sequência, navegação pelas três páginas e atualização de
+bateria. O trecho terminou durante a coleta. Esse registro não valida a
+parada final dessa sessão. Os valores pessoais e o registro bruto foram
+omitidos.
+
+2. Compilação da edição pública
+
+Os modos Inventario e Monitor foram compilados em Linux, em Release, pelo
+script compilar.ps1, usando PowerShell 7.4.22, Pico SDK 2.1.1, Arm GNU
+Toolchain 14.2.Rel1, CMake 3.31.6, Ninja 1.13.2 e FreeRTOS-Kernel
+03db672b8f45db24aa99f12051f7cf86746b9ed9. O picotool identificou os dois
+arquivos UF2 como firmware para RP2040 / pico_w, versão 1.7. O modo Monitor
+foi compilado com um endereço de teste. A seleção da imagem e a ordem dos
+comandos de gravação foram testadas com um substituto do executável USB.
+
+Os binários não acompanham a distribuição. Faltam testes físicos da edição
+pública, especialmente da assinatura HRS em um aparelho de outro modelo.
+Os scripts desta edição foram verificados em PowerShell no Linux. Resta
+confirmá-los no Windows com a placa conectada.
+
+3. Testes automatizados com dados sintéticos
+
+No diretório do projeto, use Bash, GCC e PICO_SDK_PATH com BTstack instalado.
+As sete rotinas terminaram com código de saída zero.
+
+  bash testes/executar.sh
+  bash testes/executar_hrs.sh
+  bash testes/executar_monitor.sh
+  bash testes/executar_visor.sh
+  bash testes/executar_enlace.sh
+  bash testes/executar_vinculo.sh
+  bash testes/executar_xiaomi.sh
+
+Os testes hrs, monitor, visor, enlace e vinculo também passaram com
+SANITIZAR=1 e ASAN_OPTIONS=detect_leaks=0 usando ASan e UBSan.
+
+O teste integrado da central verificou a descoberta de 180D e 2A37, o bloqueio
+da assinatura antes de terminar a listagem, a ação explícita em B, a recepção
+simulada de 78 BPM, o conteúdo enviado ao visor, o atraso de 10 s e a remoção
+do ouvinte na desconexão. O teste específico de HRS verificou BPM de 8 e 16
+bits, identificação do enlace e do atributo, falta de contato, quadros curtos,
+rejeição pelo servidor, tempo limite e resposta tardia.
+
+O teste do monitor Xiaomi usou mais de 12 minutos de relógio virtual. Foram
+303 amostras sintéticas, 202 com BPM disponível. Foram testados o histórico,
+a navegação, as retentativas iniciais, o silêncio da fonte e o encerramento
+com e sem confirmação explícita da aplicação.
+
+O teste de interface no computador verifica o conteúdo do quadro em memória.
+O ensaio físico com um novo modelo deve seguir docs/COMPATIBILIDADE.md.
