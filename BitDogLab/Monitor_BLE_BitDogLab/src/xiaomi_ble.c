@@ -73,7 +73,9 @@ static const char *reject_reason;
 static uint8_t material[32], input[32];
 static unsigned digits;
 static bool receiving, have_key;
+#if !BLE_AUTONOMO
 static uint32_t input_ms, key_ms;
+#endif
 static size_t sent, total;
 static uint32_t since;
 static uint16_t mtu;
@@ -135,6 +137,25 @@ static void clear_session(void) {
     confirm_len=0;xauth_zero(frame,sizeof frame);
     xauth_zero(queue,sizeof queue);q_head=q_count=0;
 }
+#if BLE_AUTONOMO
+#include "credencial.h"
+bool xble_material_local(const uint8_t *esperado, const uint8_t *nonce) {
+    uint8_t mac[6];
+    xble_clear_key();
+    static const uint8_t zero[16] = {0};
+    if (state!=XBLE_IDLE || !memcmp(nonce,zero,16) ||
+        cred_ler(mac,material)!=CRED_GRAVADO || memcmp(mac,esperado,6)) {
+        xble_clear_key();
+        return false;
+    }
+    memcpy(material+16,nonce,16);
+    have_key=true;
+    return true;
+}
+bool xble_rejeitado(void) {
+    return state==XBLE_FAIL && (proof_result==XAUTH_BAD_PROOF || stage==ST_ACK_REJECT);
+}
+#else
 static int hex(int c) {
     if(c>='0'&&c<='9') return c-'0';
     if(c>='A'&&c<='F') return c-'A'+10;
@@ -169,6 +190,7 @@ void xble_usb_tick(bool aceitar) {
         digits++;
     }
 }
+#endif
 static void step(xble_state_t s,const char *r) {
     state=s; reason=r; since=ms();
 }

@@ -11,8 +11,13 @@ void xble_cancel(void);
 xble_state_t xble_state(void);
 const char *xble_label(void);
 void xble_report(void);
+#if BLE_AUTONOMO
+bool xble_material_local(const uint8_t *esperado,const uint8_t *nonce);
+bool xble_rejeitado(void);
+#else
 /* Entrada USB local, somente em janela autorizada no enlace alvo. A chave nunca e impressa. */
 void xble_usb_tick(bool aceitar);
+#endif
 bool xble_key_ready(void);
 bool xble_proof_ok(void);
 void xble_clear_key(void);

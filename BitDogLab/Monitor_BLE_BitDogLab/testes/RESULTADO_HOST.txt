@@ -1,56 +1,83 @@
-BitDogLab BLE V1.7 | Edição para distribuição em código-fonte
+Monitor BLE BitDogLab V1.8
+==========================
 
-1. Bancada do projeto original
+Esta ficha separa a compilação e os testes com dados sintéticos do
+relato de bancada. A V1.7 recebeu 162 amostras na bancada. A contagem
+pertence à versão anterior.
 
-O monitor Xiaomi da V1.7 foi testado em uma BitDogLab com Pico W e uma
-Xiaomi Smart Band 9 M2345B1. O registro do ensaio mostrou 162 amostras
-numeradas em sequência, navegação pelas três páginas e atualização de
-bateria. O trecho terminou durante a coleta. Esse registro não valida a
-parada final dessa sessão. Os valores pessoais e o registro bruto foram
-omitidos.
+Compilação
+----------
 
-2. Compilação da edição pública
+Host Linux, PowerShell 7.4.22, SDK Pico 2.1.1 com submódulos,
+FreeRTOS-Kernel 03db672b8f45db24aa99f12051f7cf86746b9ed9,
+Arm GNU Toolchain 14.2.Rel1. Configuração Release para pico_w e SMP.
+As duas imagens foram geradas por compilar.ps1.
 
-Os modos Inventario e Monitor foram compilados em Linux, em Release, pelo
-script compilar.ps1, usando PowerShell 7.4.22, Pico SDK 2.1.1, Arm GNU
-Toolchain 14.2.Rel1, CMake 3.31.6, Ninja 1.13.2 e FreeRTOS-Kernel
-03db672b8f45db24aa99f12051f7cf86746b9ed9. O picotool identificou os dois
-arquivos UF2 como firmware para RP2040 / pico_w, versão 1.7. O modo Monitor
-foi compilado com um endereço de teste. A seleção da imagem e a ordem dos
-comandos de gravação foram testadas com um substituto do executável USB.
+O picotool identificou RP2040, placa pico_w e versão 1.8. Os blocos
+dos UF2 foram reconstituídos e comparados com o .bin de cada modo.
+Nenhum bloco alcançou os três setores de dados. O código executado na
+programação da flash e a tarefa de bloqueio SMP estão em SRAM.
 
-Os binários não acompanham a distribuição. Faltam testes físicos da edição
-pública, especialmente da assinatura HRS em um aparelho de outro modelo.
-Os scripts desta edição foram verificados em PowerShell no Linux. Resta
-confirmá-los no Windows com a placa conectada.
+Monitor      492344 bytes de aplicação   1924 blocos UF2
+Inventário   453600 bytes de aplicação   1772 blocos UF2
 
-3. Testes automatizados com dados sintéticos
+O fluxo de gravar.ps1 foi testado com o executável USB simulado, para
+as duas imagens prontas e as duas compilações locais. A seleção e a
+ordem de verificação, gravação e reinício foram conferidas. Esta edição
+para o GitHub contém os fontes. Compile o modo desejado antes de gravar.
 
-No diretório do projeto, use Bash, GCC e PICO_SDK_PATH com BTstack instalado.
-As sete rotinas terminaram com código de saída zero.
+O cadastro em C conversou com o script PowerShell em porta virtual
+usando chave sintética, confirmação e reinício simulados. O teste
+verificou o MAC, os 16 bytes de teste e o apagamento. O terminal virtual
+do Linux não emula DTR e RTS. As duas linhas de controle foram retiradas
+apenas de cópias temporárias dos scripts. O monitor recebeu amostras
+com campos ausentes e reinício da sequência e gerou CSV de teste.
 
-  bash testes/executar.sh
-  bash testes/executar_hrs.sh
-  bash testes/executar_monitor.sh
-  bash testes/executar_visor.sh
-  bash testes/executar_enlace.sh
-  bash testes/executar_vinculo.sh
-  bash testes/executar_xiaomi.sh
+Reprodução dos testes em host
+-----------------------------
 
-Os testes hrs, monitor, visor, enlace e vinculo também passaram com
-SANITIZAR=1 e ASAN_OPTIONS=detect_leaks=0 usando ASan e UBSan.
+Na raiz do projeto com Bash, GCC e PICO_SDK_PATH configurado, execute
 
-O teste integrado da central verificou a descoberta de 180D e 2A37, o bloqueio
-da assinatura antes de terminar a listagem, a ação explícita em B, a recepção
-simulada de 78 BPM, o conteúdo enviado ao visor, o atraso de 10 s e a remoção
-do ouvinte na desconexão. O teste específico de HRS verificou BPM de 8 e 16
-bits, identificação do enlace e do atributo, falta de contato, quadros curtos,
-rejeição pelo servidor, tempo limite e resposta tardia.
+  for t in testes/executar*.sh
+  do
+      bash "$t" || exit 1
+  done
 
-O teste do monitor Xiaomi usou mais de 12 minutos de relógio virtual. Foram
-303 amostras sintéticas, 202 com BPM disponível. Foram testados o histórico,
-a navegação, as retentativas iniciais, o silêncio da fonte e o encerramento
-com e sem confirmação explícita da aplicação.
+As dez suítes concluíram com sucesso. Oito aceitaram a execução extra
+com SANITIZAR=1 e ASAN_OPTIONS=detect_leaks=0 usando ASan e UBSan.
+Os testes da V1.7 permanecem como regressão. Veja os cenários específicos
+da V1.8 abaixo. Dados sintéticos, sem credenciais ou medições do usuário.
 
-O teste de interface no computador verifica o conteúdo do quadro em memória.
-O ensaio físico com um novo modelo deve seguir docs/COMPATIBILIDADE.md.
+OK - CRC, integridade, limites, falhas e preservacao do BTstack
+OK - cadastro USB, confirmacao fisica, CRC, timeout, reinicio, bloqueio e exclusao
+OK - boot sem USB, MAC completo da Flash, tipo publico e ADV_IND recente
+OK - falhas HCI 3E, espera de 1/2/4/8/16/30 s, limite de 30 s e novo anuncio
+OK - reativacao SC, nonce assincrono, autenticacao, amostras e telas A/B
+OK - perda durante coleta, reconexao, nova sessao e Just Works somente com B
+OK - JOY envia STOP, pausa reconexao e novo JOY retoma a busca
+OK - endereco HCI divergente recusado antes de SMP, GATT e leitura da chave
+OK - descarte do nonce tardio apos queda e retomada com nova sessao
+OK - sem dados, oculta pulso aos 10 s, pede STOP aos 60 s e reinicia automaticamente
+OK - credencial sintetica incorreta suspende reconexao ate acao local
+
+Relato de bancada da V1.8 em 23/12/2026
+---------------------------------------
+
+Após a desvinculação da Xiaomi Smart Band 9 em outro aparelho, a
+BitDogLab voltou a se conectar automaticamente no ensaio relatado.
+O resultado se refere a essa placa e a essa pulseira. O ensaio não
+estabelece se a mesma credencial funciona após qualquer troca de vínculo.
+
+Verificações físicas a documentar
+---------------------------------
+
+1. Desligar completamente a placa e ligá-la em fonte USB sem computador.
+2. Verificar se o vínculo é retomado e se o contador AMOSTRAS avança.
+3. Conferir as telas com A e B, perda de sinal e retomada das medições.
+4. Pausar com JOY e pressionar JOY novamente para retomar.
+5. Em ensaio separado, testar o Inventário com um dispositivo que ofereça
+   o serviço cardíaco padrão.
+
+Faltam medidas de alcance de rádio, consumo de energia e latência real,
+além dos testes de portabilidade e de uma verificação completa dos scripts
+no Windows PowerShell 5.1.

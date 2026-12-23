@@ -1,5 +1,9 @@
 #include "pico/stdlib.h"
 #include "central.h"
+#if BLE_AUTONOMO
+#include "cadastro.h"
+static bool configurar;
+#endif
 #include "painel.h"
 #include <stdio.h>
 #if BLE_SMP
@@ -52,6 +56,23 @@ static void radio_task(void *arg) {
     painel_init();
     for (unsigned i=0; i<8; ++i) painel_tick(i ? NULL : &t, ms());
 #endif
+#if BLE_AUTONOMO
+    if (cadastro_iniciar(configurar, ms())) {
+        uint32_t ultima = ms() - 100;
+        for (;;) {
+            uint32_t t0 = ms();
+            tecla_t tecla = ler_teclas(t0);
+            bool soltas = gpio_get(5) && gpio_get(6) && gpio_get(22);
+            if (cadastro_tick(tecla, soltas, t0)) break;
+            if (t0 - ultima >= 100) {
+                ultima = t0;
+                cadastro_tela(&t);
+                xQueueOverwrite(fila, &t);
+            }
+            vTaskDelay(pdMS_TO_TICKS(2));
+        }
+    }
+#endif
     central_init();
     uint32_t atualizacao = ms() - 250;
     for (;;) {
@@ -80,6 +101,9 @@ int main(void) {
         gpio_pull_up(gpio_teclas[i]);
     }
     sleep_ms(250);
+#if BLE_AUTONOMO
+    configurar = !gpio_get(gpio_teclas[0]);
+#endif
 #if BLE_SMP
     TaskHandle_t radio, oled;
     fila = xQueueCreate(1, sizeof(tela_t));

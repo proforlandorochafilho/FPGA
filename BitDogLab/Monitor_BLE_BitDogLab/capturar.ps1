@@ -8,7 +8,7 @@ $serial.RtsEnable=$true
 $pendente=''
 try {
     $serial.Open()
-    Write-Host 'V17. Captura passiva. No inventario, use A para selecionar, B para conectar e JOY para sair. Apos o inventario, pressione B para receber BPM somente se o OLED indicar B LER BPM.'
+    Write-Host 'V18. Captura passiva. No inventario, use A para selecionar, B para conectar e JOY para sair. Apos o inventario, pressione B para receber BPM somente se o OLED indicar B LER BPM.'
     $tempo=[Diagnostics.Stopwatch]::StartNew()
     while ($tempo.Elapsed.TotalSeconds -lt $Segundos) {
         $pendente += $serial.ReadExisting()
@@ -16,7 +16,7 @@ try {
         $pendente = $linhas[-1]
         for ($i=0;$i -lt $linhas.Length-1;$i++) {
             $linha=$linhas[$i].TrimEnd([char]13)
-            if ($linha -match '^\[(AUTH|XIAOMI|BLE|HCI|LINK|SM|ERRO|BATERIA|HRS|(?:SERV|CHAR) S[0-9]+|V17(?: SMP| DIAG)?|ALVO|MONITOR|SAUDE|L2|CTRL|ESTADO)\]|^=== GATT|^=== FIM GATT') {
+            if ($linha -match '^\[(AUTH|XIAOMI|BLE|HCI|LINK|SM|ERRO|BATERIA|HRS|(?:SERV|CHAR) S[0-9]+|V18(?: SMP| DIAG)?|ALVO|MONITOR|SAUDE|L2|CTRL|ESTADO)\]|^=== GATT|^=== FIM GATT') {
                 Write-Host $linha
             }
         }

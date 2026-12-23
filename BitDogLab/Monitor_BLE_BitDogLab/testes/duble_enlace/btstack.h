@@ -74,6 +74,12 @@ static inline const uint8_t *gap_event_advertising_report_get_data(const uint8_t
 GET8(hci_event_gap_meta_get_subevent_code,2)
 GET8(gap_subevent_le_connection_complete_get_status,3)
 GET16(gap_subevent_le_connection_complete_get_connection_handle,4)
+#if BLE_AUTONOMO
+GET8(gap_subevent_le_connection_complete_get_peer_address_type,7)
+static inline void gap_subevent_le_connection_complete_get_peer_address(const uint8_t *p,bd_addr_t a) {
+    for (unsigned i=0;i<6;i++) a[i]=p[13-i];
+}
+#endif
 GET8(hci_event_disconnection_complete_get_status,2)
 GET16(hci_event_disconnection_complete_get_connection_handle,3)
 GET8(hci_event_disconnection_complete_get_reason,5)
