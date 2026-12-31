@@ -1,0 +1,213 @@
+# BitDogLab em C  |  InterfaceSaida_Chave  |  Guia do CMake
+#
+# Abra este arquivo ao lado de CMakeLists.txt. As linhas de comando aparecem
+# na mesma ordem. A extensão .bak identifica a cópia de estudo. O CMake lê
+# CMakeLists.txt na raiz. Edite as opções de compilação nesse arquivo ativo.
+#
+# Experiência sugerida
+#   1. Localize src/main.c na seção 4 e procure seu nome na saída da seção 8.
+#   2. Procure heap_4.c em build/compile_commands.json. Deve aparecer como
+#      unidade de compilação uma vez, embora a seção 4 não o enumere.
+#   3. Leia a seção 6 para entender de onde veio esse arquivo.
+#   4. Após importar pelo VS Code, localize o bloco da extensão no início
+#      do arquivo ativo. É normal esse bloco existir só depois da importação.
+#
+# O CMake configura o projeto e gera as regras de construção. O Ninja decide
+# o que reconstruir. O compilador converte cada fonte em objeto. O ligador
+# combina os objetos no ELF. O picotool pode converter o ELF no arquivo UF2
+# gravável. Cada etapa tem entradas diferentes e pode falhar separadamente.
+#
+# A versão mínima define as políticas básicas aceitas por este projeto.
+# Os componentes do SDK também podem ter seus próprios requisitos.
+# Os testes desta entrega usaram CMake 3.31.6 e Ninja 1.12.1.
+cmake_minimum_required(VERSION 3.13)
+
+# BitDogLab | InterfaceSaida_Chave | Guia de leitura em CMakeLista.bak
+# 1. Placa e SDK
+# O nome da placa deve estar definido antes de carregar o SDK. O tipo
+# CACHE STRING permite que o VS Code ou -DPICO_BOARD=... preencha o valor.
+# Se a pasta build já existir, o cache também pode fornecer esse valor.
+# A comparação STREQUAL testa texto. FATAL_ERROR encerra a configuração
+# cedo para evitar compilar sem perceber para uma placa diferente.
+set(PICO_BOARD pico_w CACHE STRING "Placa da BitDogLab")
+if(NOT PICO_BOARD STREQUAL "pico_w")
+    message(FATAL_ERROR "Selecione pico_w para esta interface.")
+endif()
+# CMAKE_CURRENT_LIST_DIR é a pasta do arquivo CMake que estamos lendo.
+# O caminho entre aspas admite espaços. O arquivo importado localiza o SDK
+# por PICO_SDK_PATH e prepara o compilador ARM antes de project().
+# O SDK é uma instalação externa. O FreeRTOS acompanha esta pasta.
+include("${CMAKE_CURRENT_LIST_DIR}/pico_sdk_import.cmake")
+
+# 2. Projeto e ferramentas
+# O nome do projeto também foi escolhido como nome do alvo. O CMake
+# configura C, C++ e assembler. Todo o nosso código é C. O SDK fornece
+# componentes em C++ e instruções de inicialização em assembler.
+project(InterfaceSaida_Chave C CXX ASM)
+# C11 permite, entre outros recursos, _Static_assert em parametros.h.
+# STANDARD_REQUIRED impede uma redução silenciosa do padrão C.
+# O padrão C++17 é reservado às dependências que o utilizarem.
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 17)
+# No gerador Ninja esta opção produz build/compile_commands.json.
+# Cada entrada contém o fonte e o comando real do compilador. Use a chave
+# file para contar fontes. Uma simples busca por texto também encontra os
+# nomes dos objetos e pode contar o mesmo fonte várias vezes.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# Release é o padrão para Ninja. Uma seleção explícita de Debug permanece.
+# O FORCE abaixo só é executado quando a variável está vazia. Em Release
+# o compilador pode eliminar assert. Por isso a criação das tarefas é feita
+# e verificada por instruções normais de C, mesmo com NDEBUG.
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Tipo de compilacao" FORCE)
+endif()
+# Inicializa os alvos do SDK para a placa escolhida e determina a
+# plataforma. A porta do FreeRTOS incluída aqui reconhece o SDK já iniciado.
+# Depois desta linha podemos validar rp2040 e a presença de pico_stdio_usb.
+# Se faltar TinyUSB, complete a instalação do SDK pela extensão Pico.
+pico_sdk_init()
+if(NOT PICO_PLATFORM STREQUAL "rp2040")
+    message(FATAL_ERROR "A porta local do FreeRTOS requer o RP2040.")
+endif()
+if(NOT TARGET pico_stdio_usb)
+    message(FATAL_ERROR "Instale o Pico SDK completo, incluindo lib/tinyusb.")
+endif()
+
+# 3. FreeRTOS SMP local e sua configuração
+# Esta é a decisão de portabilidade central do projeto. O kernel reside em
+# lib/FreeRTOS-Kernel, dentro da mesma pasta que contém este CMakeLists.txt.
+# O CACHE PATH com FORCE substitui um caminho antigo de outro projeto
+# nessa configuração local. O comando só muda o cache de compilação.
+# Nenhum arquivo de lib é escrito, baixado ou atualizado por ele.
+#
+# Ao transportar a pasta, copie lib inteira, incluindo a porta e heap_4.c.
+# A pasta build contém referências absolutas à máquina anterior. Faça uma
+# configuração nova no computador de destino.
+set(FREERTOS_KERNEL_PATH "${CMAKE_CURRENT_LIST_DIR}/lib/FreeRTOS-Kernel"
+    CACHE PATH "FreeRTOS incluido neste projeto" FORCE)
+# FreeRTOSConfig.h pertence à aplicação e permanece em inc. A porta usa
+# FREERTOS_CONFIG_FILE_DIRECTORY para encontrar o cabeçalho quando cria
+# seus alvos. O arquivo original habilita os dois núcleos, a afinidade,
+# a alocação dinâmica e o tick de 1000 Hz. Esta variável deve vir antes
+# do include da porta. O núcleo genérico fica intacto.
+set(FREERTOS_CONFIG_FILE_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/inc")
+# O port.c desta pasta implementa a parte específica do RP2040 para GCC.
+# O importador está na mesma pasta. A grafia e as maiúsculas importam no
+# Linux. O primeiro foreach verifica caminhos críticos antes da importação.
+# A referência a heap_4.c dentro deste teste apenas verifica a existência.
+set(porta "${FREERTOS_KERNEL_PATH}/portable/ThirdParty/GCC/RP2040")
+foreach(arquivo IN ITEMS
+        "${FREERTOS_CONFIG_FILE_DIRECTORY}/FreeRTOSConfig.h"
+        "${FREERTOS_KERNEL_PATH}/tasks.c"
+        "${FREERTOS_KERNEL_PATH}/portable/MemMang/heap_4.c"
+        "${porta}/FreeRTOS_Kernel_import.cmake"
+        "${porta}/port.c")
+    if(NOT EXISTS "${arquivo}")
+        message(FATAL_ERROR "Projeto incompleto. Arquivo ausente: ${arquivo}")
+    endif()
+endforeach()
+# Este é o único ponto de entrada no FreeRTOS. O importador adiciona o
+# diretório da porta, que lê library.cmake e define alvos de interface.
+# O CMakeLists.txt genérico na raiz do kernel segue outra forma de integração.
+# Evite adicionar ambos ao projeto. O teste TARGET verifica se o gerenciador
+# escolhido foi disponibilizado pela porta local.
+include("${porta}/FreeRTOS_Kernel_import.cmake")
+if(NOT TARGET FreeRTOS-Kernel-Heap4)
+    message(FATAL_ERROR "A porta local nao forneceu FreeRTOS-Kernel-Heap4.")
+endif()
+
+# 4. Fontes da aplicação e drivers da placa
+# A lista explícita permite explicar cada arquivo e evita selecionar backups.
+#   src/main.c                    inicialização e partida do escalonador
+#   src/aplicacao.c               sete tarefas, prioridades e afinidades
+#   src/filtros.c                 tratamento do rebote e das extremidades
+#   Bibliotecas/src/placa.c       GPIO, LED e estado das sete chaves
+#   Bibliotecas/src/joystick.c    ADC, dois canais DMA, interrupção e média
+#   Bibliotecas/src/oled.c        texto, memória da tela e I2C do SSD1306
+#
+# Há um programa de teste para computador em testes. Ele tem seu próprio
+# main e por isso é compilado separadamente. Ao criar um módulo da placa,
+# adicione o respectivo .c a esta lista e declare as funções públicas no .h.
+set(fontes
+    src/main.c
+    src/aplicacao.c
+    src/filtros.c
+    Bibliotecas/src/placa.c
+    Bibliotecas/src/joystick.c
+    Bibliotecas/src/oled.c
+)
+# Cria o alvo de firmware com os seis fontes. Um único arquivo de
+# configuração na raiz decide o que entra no programa. Como o alvo nasce
+# na raiz, os artefatos serão gerados diretamente em build com Ninja.
+add_executable(InterfaceSaida_Chave ${fontes})
+
+# 5. Cabeçalhos e avisos locais
+# O compilador procura, por exemplo, parametros.h em inc e placa.h em
+# Bibliotecas/inc. Os cabeçalhos são incluídos pelos arquivos C. PRIVATE
+# limita estas pastas ao alvo que está sendo configurado. Os diretórios
+# de cabeçalhos do SDK e do kernel chegam por seus próprios alvos.
+target_include_directories(InterfaceSaida_Chave PRIVATE inc Bibliotecas/inc)
+# As opções valem apenas para os seis fontes identificados na seção 4.
+#   -Wall e -Wextra       detectam erros comuns e usos suspeitos
+#   -Werror               trata esses avisos como erros de compilação
+#   -Wmissing-prototypes  exige declaração prévia de funções C públicas
+# As funções de uso interno ficam static. A regra local não impõe esses
+# avisos aos fontes de terceiros que o SDK e o FreeRTOS trazem ao alvo.
+set_source_files_properties(${fontes} PROPERTIES
+    COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-Wmissing-prototypes")
+
+# 6. Bibliotecas e gerenciador de memória
+# Cada dependência fornece código ou cabeçalhos específicos.
+#   pico_stdlib           inicialização e console
+#   hardware_gpio         entradas, pull-ups e saídas digitais
+#   hardware_adc          entradas analógicas 0 e 1 do joystick
+#   hardware_dma          transferência de amostras da FIFO para a RAM
+#   hardware_irq          instalação da rotina de DMA_IRQ_1
+#   hardware_i2c          barramento do OLED
+#   FreeRTOS-Kernel-Heap4 gerenciador de memória e núcleo da porta local
+#
+# Nesta versão da porta, FreeRTOS-Kernel-Heap4 inclui heap_4.c e depende
+# de FreeRTOS-Kernel. Este fornece port.c e usa FreeRTOS-Kernel-Core,
+# que acrescenta tasks.c, queue.c, timers.c e os demais fontes do kernel.
+# Assim pvPortMalloc e vPortFree vêm de um único gerenciador. Acrescentar
+# manualmente outro heap poderia duplicar essas funções. O tamanho do heap
+# em bytes vem de configTOTAL_HEAP_SIZE em inc/FreeRTOSConfig.h.
+#
+# As ondas são produzidas por tarefas periódicas que comutam GPIOs.
+# A aplicação dispensa a ligação direta de hardware_pwm e hardware_pio.
+target_link_libraries(InterfaceSaida_Chave PRIVATE
+    pico_stdlib
+    hardware_gpio
+    hardware_adc
+    hardware_dma
+    hardware_irq
+    hardware_i2c
+    FreeRTOS-Kernel-Heap4
+)
+
+# 7. Console e arquivos de saída
+# Desabilita o console UART e habilita o console USB. stdio_init_all em
+# main.c prepara a saída de diagnóstico. Não há espera por conexão do PC.
+# O nome gravado nos metadados pode ser lido com picotool info -a.
+pico_enable_stdio_uart(InterfaceSaida_Chave 0)
+pico_enable_stdio_usb(InterfaceSaida_Chave 1)
+pico_set_program_name(InterfaceSaida_Chave "InterfaceSaida_Chave")
+# O ELF é útil para depuração e para o comando Run. O UF2 é conveniente
+# para a unidade RPI-RP2. Com a configuração usada nesta entrega, procure
+# build/InterfaceSaida_Chave.uf2 e build/InterfaceSaida_Chave.elf.
+pico_add_extra_outputs(InterfaceSaida_Chave)
+
+# 8. Conferência no terminal
+# STATUS escreve informações no terminal de configuração do computador.
+# São mensagens do CMake, independentes do console USB da BitDogLab.
+# O foreach expande a lista de fontes locais, um caminho por linha.
+# Conferir a pasta do kernel aqui é o primeiro teste depois da importação.
+# O roteiro de testes mostra como conferir também a compilação efetiva.
+message(STATUS "[Interface] ${PICO_BOARD} | SDK ${PICO_SDK_VERSION_STRING} | ${CMAKE_BUILD_TYPE}")
+message(STATUS "[Interface] Compilador: ${CMAKE_C_COMPILER} ${CMAKE_C_COMPILER_VERSION}")
+message(STATUS "[Interface] FreeRTOS: ${FREERTOS_KERNEL_PATH} | Heap4")
+message(STATUS "[Interface] Configuracao: ${FREERTOS_CONFIG_FILE_DIRECTORY}/FreeRTOSConfig.h")
+foreach(fonte IN LISTS fontes)
+    message(STATUS "  Fonte C = ${fonte}")
+endforeach()
