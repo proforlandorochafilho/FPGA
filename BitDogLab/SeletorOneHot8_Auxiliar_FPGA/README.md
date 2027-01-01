@@ -1,5 +1,7 @@
 # Seletor One-Hot 8 + auxiliar para FPGA
 
+![Seletor One-Hot com B4 em GP9 e B8 em GP28 ativos. A palavra de saída é 100010000 em binário, ou 272 em decimal.](docs/seletor.svg)
+
 **Mova Y para escolher um canal. Segure A para ativá-lo. Use B para comandar GP28 de forma independente.**
 
 A BitDogLab com Pico W funciona como um painel de oito comandos momentâneos e uma chave auxiliar. O firmware em C usa os dois núcleos do RP2040 com FreeRTOS SMP. A lógica que recebe os sinais no FPGA fica a cargo da prática escolhida.
