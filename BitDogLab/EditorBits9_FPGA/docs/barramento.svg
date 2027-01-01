@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 338" width="1080" height="338">
+<title>Barramento de nove bits com valor 257</title>
+<rect width="1080" height="338" rx="20" fill="#092437"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#eaf7ff">
+<text x="45" y="49" fill="#70e7d4" font-size="19" letter-spacing="3">BITDOGLAB   /   FPGA</text>
+<text x="45" y="98" font-size="34" font-weight="bold">Nove saídas digitais</text>
+<text x="1034" y="96" text-anchor="end" font-size="29">0x101 = 257</text>
+<g text-anchor="middle" transform="translate(99 0)"><text y="149" font-size="22">B8</text><rect x="-46" y="164" width="92" height="82" rx="10" fill="#6cebd1"/><text y="221" font-size="44" font-weight="bold" fill="#082537">1</text><text y="288" font-size="21">GP28</text></g>
+<g text-anchor="middle" transform="translate(209 0)"><text y="149" font-size="22">B7</text><rect x="-46" y="164" width="92" height="82" rx="10" fill="#193d52"/><text y="221" font-size="44" font-weight="bold" fill="#b0cbdd">0</text><text y="288" font-size="21">GP17</text></g>
+<g text-anchor="middle" transform="translate(319 0)"><text y="149" font-size="22">B6</text><rect x="-46" y="164" width="92" height="82" rx="10" fill="#193d52"/><text y="221" font-size="44" font-weight="bold" fill="#b0cbdd">0</text><text y="288" font-size="21">GP16</text></g>
+<g text-anchor="middle" transform="translate(429 0)"><text y="149" font-size="22">B5</text><rect x="-46" y="164" width="92" height="82" rx="10" fill="#193d52"/><text y="221" font-size="44" font-weight="bold" fill="#b0cbdd">0</text><text y="288" font-size="21">GP8</text></g>
+<g text-anchor="middle" transform="translate(539 0)"><text y="149" font-size="22">B4</text><rect x="-46" y="164" width="92" height="82" rx="10" fill="#193d52"/><text y="221" font-size="44" font-weight="bold" fill="#b0cbdd">0</text><text y="288" font-size="21">GP9</text></g>
+<g text-anchor="middle" transform="translate(649 0)"><text y="149" font-size="22">B3</text><rect x="-46" y="164" width="92" height="82" rx="10" fill="#193d52"/><text y="221" font-size="44" font-weight="bold" fill="#b0cbdd">0</text><text y="288" font-size="21">GP4</text></g>
+<g text-anchor="middle" transform="translate(759 0)"><text y="149" font-size="22">B2</text><rect x="-46" y="164" width="92" height="82" rx="10" fill="#193d52"/><text y="221" font-size="44" font-weight="bold" fill="#b0cbdd">0</text><text y="288" font-size="21">GP20</text></g>
+<g text-anchor="middle" transform="translate(869 0)"><text y="149" font-size="22">B1</text><rect x="-46" y="164" width="92" height="82" rx="10" fill="#193d52"/><text y="221" font-size="44" font-weight="bold" fill="#b0cbdd">0</text><text y="288" font-size="21">GP19</text></g>
+<g text-anchor="middle" transform="translate(979 0)"><text y="149" font-size="22">B0</text><rect x="-46" y="164" width="92" height="82" rx="10" fill="#6cebd1"/><text y="221" font-size="44" font-weight="bold" fill="#082537">1</text><text y="288" font-size="21">GP18</text></g>
+</g></svg>

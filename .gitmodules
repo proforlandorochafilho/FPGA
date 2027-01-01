@@ -7,3 +7,6 @@
 [submodule "BitDogLab/InterfaceSaida_Chave/lib/FreeRTOS-Kernel"]
 	path = BitDogLab/InterfaceSaida_Chave/lib/FreeRTOS-Kernel
 	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git
+[submodule "BitDogLab/EditorBits9_FPGA/lib/FreeRTOS-Kernel"]
+	path = BitDogLab/EditorBits9_FPGA/lib/FreeRTOS-Kernel
+	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git
