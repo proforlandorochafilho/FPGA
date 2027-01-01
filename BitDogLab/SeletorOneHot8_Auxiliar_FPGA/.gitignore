@@ -1,0 +1,5 @@
+build*/
+.vscode/
+compile_commands.json
+teste_seletor*exe
+/teste_seletor

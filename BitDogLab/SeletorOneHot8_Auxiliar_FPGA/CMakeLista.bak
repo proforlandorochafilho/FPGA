@@ -1,0 +1,117 @@
+# SeletorOneHot8_Auxiliar_FPGA | Guia de leitura do CMake
+# O CMake executa CMakeLists.txt. Este arquivo reproduz as mesmas instruções
+# com comentários adicionais. Edite o arquivo ativo ao mudar o projeto.
+#
+# 1. Preparar o ambiente
+# A versão mínima habilita os comandos usados pelo importador do SDK.
+# PICO_BOARD é definido antes da importação para escolher o alvo correto.
+# O arquivo pico_sdk_import.cmake procura o SDK instalado via PICO_SDK_PATH.
+# A extensão Pico pode adicionar um bloco próprio ao importar o projeto.
+# project habilita C, C++ e montagem para as dependências do SDK.
+cmake_minimum_required(VERSION 3.13)
+
+set(PICO_BOARD pico_w CACHE STRING "Placa da BitDogLab")
+include(pico_sdk_import.cmake)
+project(SeletorOneHot8_Auxiliar_FPGA C CXX ASM)
+
+# 2. Selecionar padrões e perfil
+# O código da aplicação usa C11. CXX_STANDARD atende ao suporte em C++ do SDK.
+# compile_commands.json registra o compilador, as definições e os includes
+# de cada arquivo para diagnóstico e IntelliSense.
+# Em geradores de configuração única, como Ninja, Release é o padrão.
+# Uma opção explícita como -DCMAKE_BUILD_TYPE=Debug permanece válida.
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Perfil de compilação" FORCE)
+endif()
+
+# 3. Conferir a placa
+# Interrompa a configuração se o cache apontar para outra placa.
+# pico_sdk_init disponibiliza os alvos pico_stdlib e hardware_*.
+# A porta do FreeRTOS será carregada depois da inicialização do SDK.
+if(NOT PICO_BOARD STREQUAL "pico_w")
+    message(FATAL_ERROR "Use -DPICO_BOARD=pico_w para esta BitDogLab")
+endif()
+pico_sdk_init()
+
+
+# 4. Integrar o FreeRTOS local
+# CMAKE_CURRENT_LIST_DIR aponta para a raiz do projeto, mesmo se o comando
+# for iniciado de outro diretório. As aspas preservam caminhos com espaços.
+# FORCE substitui apenas a entrada do cache que aponta para o kernel.
+# O diretório inc contém FreeRTOSConfig.h, com dois núcleos e afinidade.
+# O importador da porta GCC do RP2040 configura a integração com o Pico SDK.
+# A verificação EXISTS ajuda a identificar uma pasta lib extraída incompleta.
+# Nada aqui baixa, altera ou atualiza o kernel.
+set(FREERTOS_KERNEL_PATH "${CMAKE_CURRENT_LIST_DIR}/lib/FreeRTOS-Kernel" CACHE PATH "Kernel local" FORCE)
+set(FREERTOS_CONFIG_FILE_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/inc")
+set(importador "${FREERTOS_KERNEL_PATH}/portable/ThirdParty/GCC/RP2040/FreeRTOS_Kernel_import.cmake")
+if(NOT EXISTS "${importador}")
+    message(FATAL_ERROR "Confira a extração da pasta lib. Falta ${importador}")
+endif()
+include("${importador}")
+
+
+# 5. Definir as unidades de compilação
+# main inicia o hardware. aplicacao cria as filas e as quatro tarefas.
+# seletor implementa as regras sem depender de hardware.
+# placa cuida dos GPIOs, joystick usa ADC e DMA, oled usa I2C.
+# A lista explícita impede que arquivos experimentais e testes com outro
+# main entrem no firmware. Ao adicionar um módulo, liste o .c neste bloco.
+set(fontes
+    src/main.c
+    src/aplicacao.c
+    src/seletor.c
+    Bibliotecas/src/placa.c
+    Bibliotecas/src/joystick.c
+    Bibliotecas/src/oled.c
+)
+
+# 6. Criar o executável na raiz do build
+# PROJECT_NAME reutiliza o nome declarado em project.
+# Os diretórios PRIVATE resolvem os cabeçalhos da aplicação e dos drivers.
+# Os avisos rigorosos se aplicam somente às seis fontes próprias.
+# Wall e Wextra habilitam diagnósticos, Werror os torna erros e
+# Wmissing-prototypes exige declaração anterior das funções públicas.
+add_executable(${PROJECT_NAME} ${fontes})
+# Opcional para comparar modos em builds separados. A opção -DMODO_B=0
+# ou -DMODO_B=1 vale apenas para este build e prevalece sobre parametros.h.
+# Sem essa opção, o cabeçalho decide. Use -UMODO_B para limpar a opção.
+if(DEFINED MODO_B)
+    if(NOT "${MODO_B}" MATCHES "^[01]$")
+        message(FATAL_ERROR "MODO_B deve ser 0 (TOGGLE) ou 1 (PULSE)")
+    endif()
+    target_compile_definitions(${PROJECT_NAME} PRIVATE BTN_B_PULSE_MODE=${MODO_B})
+endif()
+target_include_directories(${PROJECT_NAME} PRIVATE inc Bibliotecas/inc)
+set_source_files_properties(${fontes} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Werror;-Wmissing-prototypes")
+
+# 7. Vincular as bibliotecas
+# pico_stdlib fornece inicialização, tempo e funções básicas.
+# hardware_gpio controla as saídas e os botões. hardware_adc lê o eixo Y.
+# hardware_dma transfere amostras. hardware_irq registra a interrupção.
+# hardware_i2c transmite os dados da tela.
+# FreeRTOS-Kernel-Heap4 traz o kernel e heap_4.c uma única vez.
+# Não adicione heap_4.c manualmente. PWM e PIO não são usados pela aplicação.
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    pico_stdlib hardware_gpio hardware_adc hardware_dma hardware_irq hardware_i2c
+    FreeRTOS-Kernel-Heap4
+)
+
+
+# 8. Gerar artefatos e identificar o resultado
+# Desative a saída serial UART e encaminhe printf à USB CDC.
+# pico_set_program_name grava o nome que picotool info apresenta.
+# pico_add_extra_outputs pede os formatos adicionais, inclusive UF2 com
+# picotool disponível. O ELF conserva símbolos para depuração.
+# As mensagens finais mostram o SDK, perfil, placa e caminho real do kernel.
+# Confira essas linhas ao mudar de computador ou de SDK.
+pico_enable_stdio_uart(${PROJECT_NAME} 0)
+pico_enable_stdio_usb(${PROJECT_NAME} 1)
+pico_set_program_name(${PROJECT_NAME} "${PROJECT_NAME}")
+pico_add_extra_outputs(${PROJECT_NAME})
+message(STATUS "${PROJECT_NAME} | ${PICO_BOARD} | SDK ${PICO_SDK_VERSION_STRING} | ${CMAKE_BUILD_TYPE}")
+message(STATUS "FreeRTOS SMP | ${FREERTOS_KERNEL_PATH}")
